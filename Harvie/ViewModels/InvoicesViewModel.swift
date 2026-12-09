@@ -452,9 +452,12 @@ final class InvoicesViewModel: BatchUpdating {
 
     func switchFilterAndSelect(invoiceId: Int, to newState: InvoiceState) {
         // Make sure the invoice stays visible under the active filter, then keep it selected.
+        // Paid invoices are the exception: the filter stays as it is, so marking invoices
+        // paid from the open list doesn't pull paid ones into it. The invoice stays selected
+        // (and its detail view up) until the selection changes.
         // No refetch needed: filtering is client-side. Refresh just this invoice to pick up
         // its new state.
-        if !selectedStates.isEmpty {
+        if !selectedStates.isEmpty, newState != .paid {
             selectedStates.insert(newState)
         }
         selectedInvoiceIDs = [invoiceId]

@@ -324,8 +324,8 @@ private struct InvoicesDetailContentView: View {
                 appSettings: viewModel.appSettings,
                 onRefresh: { viewModel.refreshInvoices(ids: [invoice.id]) },
                 onStateChanged: { id, newState in
-                    // Keeps the invoice visible and selected (so the detail view and its
-                    // success alert stay up) and refreshes just that invoice.
+                    // Keeps the invoice selected (so the detail view and its success alert
+                    // stay up) and refreshes just that invoice.
                     viewModel.switchFilterAndSelect(invoiceId: id, to: newState)
                 },
                 onDelete: FeatureFlags.invoiceManagement ? { viewModel.showDeleteSheet = true } : nil

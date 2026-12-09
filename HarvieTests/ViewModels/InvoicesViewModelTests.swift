@@ -41,6 +41,29 @@ struct InvoicesViewModelTests {
         #expect(vm.selectedStates == [.open])
     }
 
+    @Test("Marking an invoice paid keeps the state filter")
+    @MainActor
+    func markingPaidKeepsFilter() {
+        let vm = InvoicesViewModel()
+        vm.selectedStates = [.open]
+
+        vm.switchFilterAndSelect(invoiceId: 1, to: .paid)
+
+        #expect(vm.selectedStates == [.open])
+        #expect(vm.selectedInvoiceIDs == [1])
+    }
+
+    @Test("Other state changes add the new state to the filter")
+    @MainActor
+    func otherStateChangesExtendFilter() {
+        let vm = InvoicesViewModel()
+        vm.selectedStates = [.draft]
+
+        vm.switchFilterAndSelect(invoiceId: 1, to: .open)
+
+        #expect(vm.selectedStates == [.draft, .open])
+    }
+
     @Test("Default sort option is issue date")
     @MainActor
     func defaultSortOption() {
