@@ -8,6 +8,8 @@ Release from `main` using an explicit version without a `v` prefix. `CHANGELOG.m
 2. Add a curated entry at the top of `CHANGELOG.md`: `## [X.Y.Z](https://github.com/jorisnoo/Harvie/releases/tag/X.Y.Z) (YYYY-MM-DD)`. The helper rejects any `##` heading in another form, and the release-tooling tests check the whole changelog on every push. Use only relevant sections such as Added, Changed, Fixed, and Breaking. Explain user-visible behavior and migrations; combine related commits and omit routine dependency/CI noise. Preserve all historical entries. Use `X.Y.Z` everywhere, including release links.
 3. Update the version files and build outputs described below. Run the relevant checks, review the complete diff, and commit only the intended release changes (normally `release: X.Y.Z`). Respect configured Git commit signing. Never include unrelated local work.
 
+Before publishing a new release commit, push that exact signed commit to a temporary branch and open a pull request against `main`. Wait for `test (macos-15, 16.2)` and `release-tooling` to pass. Leave the PR open and run the release helper from local `main` at the same commit so it can push the branch and tag together. A different commit needs fresh checks.
+
 Configured release checks:
 
 ```sh
