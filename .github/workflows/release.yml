@@ -38,6 +38,9 @@ jobs:
   test:
     needs: version
     if: needs.version.outputs.version != ''
+    permissions:
+      contents: read
+      statuses: read
     uses: ./.github/workflows/test.yml
     with:
       release: true
