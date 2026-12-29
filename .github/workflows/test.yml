@@ -25,38 +25,36 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
-    # release.yml tests release commits itself, so skip the direct push run.
-    if: "inputs.release || !startsWith(github.event.head_commit.message, 'release: ')"
-    strategy:
-      fail-fast: false
-      matrix:
-        # PRs run only the oldest toolchain, which is where most failures show up.
-        include: ${{ fromJSON(github.event_name == 'pull_request'
-          && '[{"os":"macos-15","xcode":"16.2"}]'
-          || '[{"os":"macos-15","xcode":"16.2"},{"os":"macos-26","xcode":"26.2"},{"os":"xcode-27","xcode":"27.1"}]') }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
-
+  # The app tests need a Mac and hosted Macs are not used for them, so `just verify` runs
+  # them locally. This only checks that a trusted pass was reported for the commit.
+  # Dependabot updates only the workflows here.
+  local-tests:
+    name: Local tests
+    if: >-
+      inputs.release ||
+      (github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]')
+    permissions:
+      statuses: read
+    runs-on: ubuntu-slim
+    timeout-minutes: 2
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Select Xcode ${{ matrix.xcode }}
-        run: sudo xcode-select -s /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
-
-      - name: Build and test
-        run: >
-          xcodebuild test
-          -project Harvie.xcodeproj
-          -scheme Harvie
-          -destination 'platform=macOS'
-          -onlyUsePackageVersionsFromResolvedFile
-          CODE_SIGN_IDENTITY=-
-          CODE_SIGNING_REQUIRED=NO
-          CODE_SIGNING_ALLOWED=NO
+      - name: Require a local test pass
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          # Statuses are newest first. A push can reach Actions just before its status.
+          for delay in 0 5 10 15; do
+            sleep "$delay"
+            if gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/statuses" |
+              jq -e 'first(.[] | select(.context == "local/just-verify")) |
+                .state == "success" and (.creator.login == "duskpilot" or .creator.login == "jorisnoo")' >/dev/null; then
+              echo "Tests passed locally on $SHA."
+              exit 0
+            fi
+          done
+          echo "::error::No local test pass for $SHA. Run just verify on a Mac, report local/just-verify for this commit, then rerun this job."
+          exit 1
 
   release-tooling:
     runs-on: ubuntu-latest
