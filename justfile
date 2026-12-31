@@ -1,4 +1,4 @@
-# Builds the app and runs its tests. Werkstatt runs this before it opens a pull request.
+# Builds the app and runs its tests. A release needs the full suite on its exact commit.
 verify:
     xcodebuild test -project Harvie.xcodeproj -scheme Harvie \
         -destination 'platform=macOS' -derivedDataPath DerivedData \

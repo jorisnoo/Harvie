@@ -25,8 +25,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # The app tests need a Mac and hosted Macs are not used for them, so `just verify` runs
-  # them locally. This only checks that a trusted pass was reported for the commit.
+  # Only a trusted internal PR can use focused evidence. A release always needs the full Mac suite.
   # Dependabot updates only the workflows here.
   local-tests:
     name: Local tests
@@ -41,15 +40,22 @@ jobs:
       - name: Require a local test pass
         env:
           GH_TOKEN: ${{ github.token }}
+          FOCUSED: >-
+            ${{ !inputs.release && github.event_name == 'pull_request' &&
+              !startsWith(github.head_ref, 'release') &&
+              github.event.pull_request.head.repo.full_name == github.repository &&
+              (github.event.pull_request.user.login == 'duskpilot' || github.event.pull_request.user.login == 'jorisnoo') &&
+              (github.actor == 'duskpilot' || github.actor == 'jorisnoo') }}
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           # Statuses are newest first. A push can reach Actions just before its status.
           for delay in 0 5 10 15; do
             sleep "$delay"
             if gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/statuses" |
-              jq -e 'first(.[] | select(.context == "local/just-verify")) |
+              jq -e 'first(.[] | select(.context == "local/just-verify" or
+                (env.FOCUSED == "true" and .context == "local/pr-checks"))) |
                 .state == "success" and (.creator.login == "duskpilot" or .creator.login == "jorisnoo")' >/dev/null; then
-              echo "Tests passed locally on $SHA."
+              echo "Local checks passed on $SHA."
               exit 0
             fi
           done
