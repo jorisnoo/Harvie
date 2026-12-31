@@ -588,6 +588,7 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readwrite;
+				EXCLUDED_SOURCE_FILE_NAMES = "$(inherited) AppUpdater.o";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Harvie/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.business";
